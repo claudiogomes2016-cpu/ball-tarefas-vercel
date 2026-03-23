@@ -1,0 +1,13 @@
+{
+  "name": "gerenciamento-tarefas",
+  "version": "1.0.0",
+  "description": "Sistema de gerenciamento de tarefas",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod"
+  },
+  "keywords": ["tarefas", "gerenciamento", "ball"],
+  "author": "",
+  "license": "MIT"
+}

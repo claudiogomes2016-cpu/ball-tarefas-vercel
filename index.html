@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Tarefas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f0f0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            align-items: center;
+            border-bottom: 4px solid #0066cc;
+        }
+
+        .logo {
+            font-size: 36px;
+            font-weight: bold;
+            font-style: italic;
+            color: #0066cc;
+            margin-right: 30px;
+        }
+
+        .header-title {
+            font-size: 32px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            padding: 20px 30px;
+            background: #e8e8e8;
+        }
+
+        .stat-card {
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .stat-card.total { background: #2563eb; }
+        .stat-card.concluidas { background: #10b981; }
+        .stat-card.andamento { background: #fbbf24; }
+        .stat-card.pendentes { background: #ef4444; }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .stat-number {
+            font-size: 42px;
+            font-weight: bold;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: #f9f9f9;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #0066cc;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0052a3;
+        }
+
+        .table-container {
+            padding: 30px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            background: #1a1a2e;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 11px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #ddd;
+            vertical-align: middle;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-align: center;
+            font-size: 11px;
+            display: inline-block;
+            min-width: 100px;
+        }
+
+        .status-pendente {
+            background: #ef4444;
+            color: white;
+        }
+
+        .status-andamento {
+            background: #fbbf24;
+            color: #1a1a2e;
+        }
+
+        .status-concluida {
+            background: #10b981;
+            color: white;
+        }
+
+        .area-badge {
+            background: #6b7280;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 3px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-edit {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-edit:hover {
+            background: #2563eb;
+        }
+
+        .btn-delete {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #dc2626;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #1a1a2e;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #374151;
+            font-size: 13px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-cancel:hover {
+            background: #4b5563;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6b7280;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .sequencia-input {
+            width: 80px !important;
+            text-align: center;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            body {
+                padding: 0;
+            }
+
+            .header {
+                flex-direction: column;
+                text-align: center;
+                padding: 15px;
+            }
+
+            .logo {
+                margin-right: 0;
+                margin-bottom: 10px;
+            }
+
+            .header-title {
+                font-size: 20px;
+            }
+
+            .stats-container {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                padding: 15px;
+            }
+
+            .stat-card {
+                padding: 15px;
+            }
+
+            .stat-label {
+                font-size: 10px;
+            }
+
+            .stat-number {
+                font-size: 32px;
+            }
+
+            .controls {
+                padding: 15px;
+            }
+
+            .table-container {
+                padding: 15px;
+                overflow-x: auto;
+            }
+
+            table {
+                font-size: 11px;
+                min-width: 800px;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+
+            th {
+                font-size: 9px;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+                margin: 10px;
+            }
+
+            .modal-header {
+                font-size: 20px;
+            }
+
+            .btn {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+
+            .modal-actions {
+                flex-direction: column;
+            }
+
+            .modal-actions .btn {
+                margin-bottom: 5px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+
+            .header-title {
+                font-size: 16px;
+                letter-spacing: 1px;
+            }
+
+            .logo {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">Ball</div>
+            <div class="header-title">GERENCIAMENTO DE TAREFAS</div>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card total">
+                <div class="stat-label">Total de Tarefas</div>
+                <div class="stat-number" id="totalTarefas">0</div>
+            </div>
+            <div class="stat-card concluidas">
+                <div class="stat-label">Concluídas</div>
+                <div class="stat-number" id="totalConcluidas">0</div>
+            </div>
+            <div class="stat-card andamento">
+                <div class="stat-label">Em Andamento</div>
+                <div class="stat-number" id="totalAndamento">0</div>
+            </div>
+            <div class="stat-card pendentes">
+                <div class="stat-label">Pendentes</div>
+                <div class="stat-number" id="totalPendentes">0</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="abrirModal()">+ Nova Tarefa</button>
+        </div>
+
+        <div class="table-container">
+            <table id="tabelaTarefas">
+                <thead>
+                    <tr>
+                        <th style="width: 30px;">☑</th>
+                        <th>Descrição da Atividade</th>
+                        <th style="width: 80px;">Área</th>
+                        <th style="width: 100px;">Sequência</th>
+                        <th style="width: 120px;">Status</th>
+                        <th>Observações</th>
+                        <th style="width: 100px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="corpoTabela">
+                    <!-- Tarefas serão inseridas aqui -->
+                </tbody>
+            </table>
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <div class="empty-state-icon">📋</div>
+                <h3>Nenhuma tarefa cadastrada</h3>
+                <p>Clique em "Nova Tarefa" para começar</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">Nova Tarefa</div>
+            <form id="formTarefa" onsubmit="salvarTarefa(event)">
+                <div class="form-group">
+                    <label>Descrição da Atividade *</label>
+                    <input type="text" id="descricao" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Área *</label>
+                    <select id="area" required>
+                        <option value="">Selecione...</option>
+                        <option value="EXP">EXP - Expedição</option>
+                        <option value="ALM">ALM - Almoxarifado</option>
+                        <option value="PRD">PRD - Produção</option>
+                        <option value="MNT">MNT - Manutenção</option>
+                        <option value="QLD">QLD - Qualidade</option>
+                        <option value="ADM">ADM - Administrativo</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Sequência</label>
+                    <input type="number" id="sequencia" class="sequencia-input" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label>Status *</label>
+                    <select id="status" required>
+                        <option value="Pendente">Pendente</option>
+                        <option value="Em andamento">Em andamento</option>
+                        <option value="Concluída">Concluída</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Observações</label>
+                    <textarea id="observacoes" placeholder="Informações adicionais sobre a tarefa..."></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-cancel" onclick="fecharModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let tarefas = [];
+        let tarefaEditando = null;
+
+        // Carregar tarefas do localStorage
+        function carregarTarefas() {
+            const dados = localStorage.getItem('tarefas');
+            if (dados) {
+                tarefas = JSON.parse(dados);
+            }
+            renderizarTarefas();
+        }
+
+        // Salvar tarefas no localStorage
+        function salvarNoStorage() {
+            localStorage.setItem('tarefas', JSON.stringify(tarefas));
+        }
+
+        // Atualizar estatísticas
+        function atualizarEstatisticas() {
+            const total = tarefas.length;
+            const concluidas = tarefas.filter(t => t.status === 'Concluída').length;
+            const andamento = tarefas.filter(t => t.status === 'Em andamento').length;
+            const pendentes = tarefas.filter(t => t.status === 'Pendente').length;
+
+            document.getElementById('totalTarefas').textContent = total;
+            document.getElementById('totalConcluidas').textContent = concluidas;
+            document.getElementById('totalAndamento').textContent = andamento;
+            document.getElementById('totalPendentes').textContent = pendentes;
+        }
+
+        // Renderizar tarefas na tabela
+        function renderizarTarefas() {
+            const corpo = document.getElementById('corpoTabela');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (tarefas.length === 0) {
+                corpo.innerHTML = '';
+                emptyState.style.display = 'block';
+            } else {
+                emptyState.style.display = 'none';
+                
+                // Ordenar por sequência
+                const tarefasOrdenadas = [...tarefas].sort((a, b) => {
+                    if (a.sequencia && b.sequencia) {
+                        return a.sequencia - b.sequencia;
+                    }
+                    return 0;
+                });
+
+                corpo.innerHTML = tarefasOrdenadas.map((tarefa, index) => `
+                    <tr>
+                        <td>
+                            <input type="checkbox" ${tarefa.status === 'Concluída' ? 'checked' : ''} 
+                                   onchange="toggleStatus(${tarefa.id})">
+                        </td>
+                        <td><strong>${tarefa.descricao}</strong></td>
+                        <td><span class="area-badge">${tarefa.area}</span></td>
+                        <td style="text-align: center;">${tarefa.sequencia || '-'}</td>
+                        <td>
+                            <span class="status-badge status-${tarefa.status.toLowerCase().replace(' ', '-').replace('í', 'i').replace('ê', 'e')}">
+                                ${tarefa.status}
+                            </span>
+                        </td>
+                        <td>${tarefa.observacoes || ''}</td>
+                        <td>
+                            <div class="actions">
+                                <button class="btn-small btn-edit" onclick="editarTarefa(${tarefa.id})">✏️</button>
+                                <button class="btn-small btn-delete" onclick="excluirTarefa(${tarefa.id})">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            atualizarEstatisticas();
+        }
+
+        // Abrir modal
+        function abrirModal() {
+            tarefaEditando = null;
+            document.getElementById('modalTitle').textContent = 'Nova Tarefa';
+            document.getElementById('formTarefa').reset();
+            document.getElementById('modal').classList.add('active');
+        }
+
+        // Fechar modal
+        function fecharModal() {
+            document.getElementById('modal').classList.remove('active');
+            document.getElementById('formTarefa').reset();
+            tarefaEditando = null;
+        }
+
+        // Salvar tarefa
+        function salvarTarefa(event) {
+            event.preventDefault();
+
+            const tarefa = {
+                id: tarefaEditando ? tarefaEditando.id : Date.now(),
+                descricao: document.getElementById('descricao').value,
+                area: document.getElementById('area').value,
+                sequencia: document.getElementById('sequencia').value ? parseInt(document.getElementById('sequencia').value) : null,
+                status: document.getElementById('status').value,
+                observacoes: document.getElementById('observacoes').value
+            };
+
+            if (tarefaEditando) {
+                const index = tarefas.findIndex(t => t.id === tarefaEditando.id);
+                tarefas[index] = tarefa;
+            } else {
+                tarefas.push(tarefa);
+            }
+
+            salvarNoStorage();
+            renderizarTarefas();
+            fecharModal();
+        }
+
+        // Editar tarefa
+        function editarTarefa(id) {
+            const tarefa = tarefas.find(t => t.id === id);
+            if (!tarefa) return;
+
+            tarefaEditando = tarefa;
+            document.getElementById('modalTitle').textContent = 'Editar Tarefa';
+            document.getElementById('descricao').value = tarefa.descricao;
+            document.getElementById('area').value = tarefa.area;
+            document.getElementById('sequencia').value = tarefa.sequencia || '';
+            document.getElementById('status').value = tarefa.status;
+            document.getElementById('observacoes').value = tarefa.observacoes || '';
+            document.getElementById('modal').classList.add('active');
+        }
+
+        // Excluir tarefa
+        function excluirTarefa(id) {
+            if (confirm('Deseja realmente excluir esta tarefa?')) {
+                tarefas = tarefas.filter(t => t.id !== id);
+                salvarNoStorage();
+                renderizarTarefas();
+            }
+        }
+
+        // Toggle status via checkbox
+        function toggleStatus(id) {
+            const tarefa = tarefas.find(t => t.id === id);
+            if (!tarefa) return;
+
+            tarefa.status = tarefa.status === 'Concluída' ? 'Pendente' : 'Concluída';
+            salvarNoStorage();
+            renderizarTarefas();
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModal();
+            }
+        });
+
+        // Inicializar
+        carregarTarefas();
+    </script>
+</body>
+</html>
